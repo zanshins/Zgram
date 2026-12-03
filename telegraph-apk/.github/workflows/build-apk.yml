@@ -1,0 +1,70 @@
+name: Build Telegraph APK
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install Capacitor packages
+        run: npm install --no-audit --no-fund
+
+      - name: Add Android platform
+        run: npx cap add android
+
+      - name: Patch Android project
+        run: node scripts/patch-android.mjs
+
+      - name: Sync Capacitor
+        run: npx cap sync android
+
+      - name: Build Debug APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Upload APK as artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: telegraph-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
+
+      - name: Publish APK to Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ github.run_number }}
+          name: Telegraph v${{ github.run_number }}
+          body: |
+            ## Telegraph APK - Build ${{ github.run_number }}
+            
+            ### نصب:
+            1. این فایل APK را دانلود کن
+            2. روی گوشی نصب کن (Unknown sources باید فعال باشه)
+            3. Session String تلگرام رو وارد کن
+            
+            ### توجه:
+            قبل از استفاده، آدرس سرور Railway را در `www/js/app.js` تنظیم کن.
+          files: android/app/build/outputs/apk/debug/app-debug.apk

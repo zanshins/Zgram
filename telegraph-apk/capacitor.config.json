@@ -1,0 +1,9 @@
+{
+  "appId": "com.telegraph.app",
+  "appName": "Telegraph",
+  "webDir": "www",
+  "backgroundColor": "#17212b",
+  "android": {
+    "allowMixedContent": true
+  }
+}
